@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI训练师面试模拟器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    color: #1a1a1a;
+    background: #f5f5f0;
+    padding: 20px;
+    min-height: 100vh;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  .header {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 14px;
+    border: 0.5px solid #e0dfd7;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .app-title { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+  .app-sub { font-size: 12px; color: #888; margin-top: 2px; }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; }
+  .progress-bar { width: 130px; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #378ADD; border-radius: 3px; transition: width .4s; }
+  .progress-text { font-size: 12px; color: #666; }
+  .mode-btns { display: flex; gap: 6px; }
+  .mode-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer;
+    border: 0.5px solid #ddd; background: #fff; color: #666; transition: all .15s;
+  }
+  .mode-btn.active { background: #0C447C; color: #fff; border-color: #0C447C; }
+  .cat-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cat-btn {
+    padding: 4px 12px; border-radius: 20px; font-size: 11px; cursor: pointer;
+    border: 0.5px solid #ddd; background: #fff; color: #666; transition: all .15s;
+  }
+  .cat-btn.active { background: #0C447C; color: #fff; border-color: #0C447C; }
+  .card-list { display: flex; flex-direction: column; gap: 8px; }
+  .q-card {
+    background: #fff; border: 0.5px solid #e0dfd7; border-radius: 12px;
+    overflow: hidden; transition: border-color .2s;
+  }
+  .q-card.revealed { border-color: #378ADD; }
+  .q-head {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 18px; cursor: pointer; user-select: none; transition: background .15s;
+  }
+  .q-head:hover { background: #f8f8f5; }
+  .q-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500; flex-shrink: 0; margin-top: 1px;
+    background: #f0efe8; color: #888;
+  }
+  .q-num.done { background: #EAF3DE; color: #27500A; }
+  .q-text { flex: 1; font-size: 13px; font-weight: 500; line-height: 1.55; color: #1a1a1a; }
+  .q-tag {
+    font-size: 10px; padding: 2px 7px; border-radius: 10px; flex-shrink: 0;
+    margin-top: 3px; font-weight: 500;
+  }
+  .q-arrow { font-size: 11px; color: #bbb; transition: transform .2s; flex-shrink: 0; margin-top: 4px; }
+  .q-card.open .q-arrow { transform: rotate(180deg); }
+  .q-body { display: none; padding: 0 18px 14px 56px; }
+  .q-card.open .q-body { display: block; }
+  .think-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    border: 0.5px solid #ddd; background: #f8f8f5; color: #666;
+    margin-bottom: 10px; transition: all .15s;
+  }
+  .think-btn:hover { border-color: #378ADD; color: #0C447C; background: #E6F1FB; }
+  .answer-box {
+    background: #f8f8f5; border-radius: 0 8px 8px 0;
+    border-left: 3px solid #378ADD;
+    padding: 12px 14px; font-size: 12px; line-height: 1.75; color: #333;
+  }
+  .answer-box.hidden { display: none; }
+  .key-points { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .kp { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .tag-b { background: #E6F1FB; color: #0C447C; }
+  .tag-p { background: #EEEDFE; color: #3C3489; }
+  .tag-t { background: #E1F5EE; color: #085041; }
+  .tag-a { background: #FAEEDA; color: #633806; }
+  .tag-c { background: #FAECE7; color: #712B13; }
+  .tag-g { background: #EAF3DE; color: #27500A; }
+  .done-btn {
+    display: flex; align-items: center; gap: 5px; margin-top: 10px;
+    padding: 5px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    border: 0.5px solid #ddd; background: transparent; color: #aaa;
+    width: fit-content; transition: all .15s;
+  }
+  .done-btn:hover { border-color: #27500A; color: #27500A; }
+  .done-btn.checked { border-color: #27500A; color: #27500A; background: #EAF3DE; }
+  .bottom-bar {
+    background: #fff; border-radius: 14px; padding: 14px 24px;
+    margin-top: 12px; border: 0.5px solid #e0dfd7;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .stat { font-size: 12px; color: #888; }
+  .stat span { font-weight: 500; color: #1a1a1a; }
+  .reset-btn {
+    padding: 6px 14px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    border: 0.5px solid #ddd; background: #fff; color: #666; transition: all .15s;
+  }
+  .reset-btn:hover { border-color: #0C447C; color: #0C447C; }
+  .celebrate {
+    text-align: center; padding: 20px; font-size: 14px;
+    color: #27500A; background: #EAF3DE; border-radius: 10px;
+    margin-top: 12px; display: none;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="app-title">AI 训练师面试模拟器</div>
+        <div class="app-sub">共 8 题 · 覆盖多模态、数据标注、语音、技术原理</div>
+      </div>
+      <div class="mode-btns">
+        <button class="mode-btn active" id="mode-study" onclick="setMode('study')">学习模式</button>
+        <button class="mode-btn" id="mode-quiz" onclick="setMode('quiz')">自测模式</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div class="cat-filter">
+        <button class="cat-btn active" onclick="filterCat('all',this)">全部</button>
+        <button class="cat-btn" onclick="filterCat('基础',this)">多模态基础</button>
+        <button class="cat-btn" onclick="filterCat('标注',this)">数据标注</button>
+        <button class="cat-btn" onclick="filterCat('语音',this)">语音项目</button>
+        <button class="cat-btn" onclick="filterCat('技术',this)">技术原理</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+        <div class="progress-text" id="prog-text">0 / 8 已掌握</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-list" id="card-list"></div>
+
+  <div class="celebrate" id="celebrate">全部掌握！面试稳了，加油！</div>
+
+  <div class="bottom-bar">
+    <div class="stat">已掌握 <span id="stat-done">0</span> 题 · 共 <span>8</span> 题</div>
+    <button class="reset-btn" onclick="resetAll()">重置进度</button>
+  </div>
+
+</div>
+<script>
+const qs = [
+  {
+    cat:'基础',
+    q:'什么是多模态 AI？为什么要做多模态？',
+    a:'多模态就是让 AI 能同时处理图片、文字、声音、视频等不同类型的信息。做多模态主要有两个原因：一是更贴近人类的认知方式，我们理解世界本来就是多种感官一起用的；二是通过图像学习，模型能更全面地理解世界，这是通向通用人工智能的必要路径。',
+    keys:['多感官协同','贴近人类认知','图像信息密度更高','通向AGI'],
+    color:'tag-b', tagColor:'#E6F1FB', tagText:'#0C447C'
+  },
+  {
+    cat:'标注',
+    q:'你做的多模态数据标注项目是什么类型的？',
+    a:'我做过的项目主要分两大类：一是生成类，比如文生图、文生视频、TTS 语音合成；二是理解类，比如 VLM 图片问答标注、视频内容分类。不管哪类，数据流程基本都是：筛选→分类→描述→喂给模型→数据评测，这个流程是一致的。',
+    keys:['生成类','理解类','通用数据流程','筛选→评测'],
+    color:'tag-p', tagColor:'#EEEDFE', tagText:'#3C3489'
+  },
+  {
+    cat:'标注',
+    q:'图片数据筛选你是怎么做的？低质量图片怎么判断？',
+    a:'我们主要从七个维度判断低质量图片：安全性（有没有违规内容）、有没有水印、画面是否异常、是不是多图拼接、是否模糊、有没有过曝过暗，以及构图美感。通过这些维度筛掉低质量的，留下高质量的再去做分类和描述。',
+    keys:['安全性','水印','画面异常','多图拼接','模糊','曝光','构图美感'],
+    color:'tag-t', tagColor:'#E1F5EE', tagText:'#085041'
+  },
+  {
+    cat:'标注',
+    q:'图片描述你们是怎么写的？有什么结构？',
+    a:'我们写图片描述一般分四个层次：首先是主体描述，写清楚图里的核心主体是谁或者是什么；然后是修饰词，比如人物的衣服、动作、表情；接着是细节补充，比如材质质感、环境地点；最后是风格和技术参数，比如摄影风格、宫崎骏风格、3D 渲染。这样写出来的描述层次清晰，模型训练效果更好。',
+    keys:['主体描述','修饰词','细节补充','风格/技术参数','看到文字能还原画面'],
+    color:'tag-a', tagColor:'#FAEEDA', tagText:'#633806'
+  },
+  {
+    cat:'语音',
+    q:'ASR 转写和普通打字有什么区别？最难的地方是哪里？',
+    a:'ASR 转写最核心的区别是要 100% 忠实于声音，不能省略、不能加标点、不能自己改错。难点主要有三个：一是网络用语要按发音写（比如"灰常"不能写"非常"）；二是专有名词要搜索核实，不能凭感觉；三是儿化音和语气词的判断，什么时候该写口字旁、儿化音该不该转写，这些需要仔细辨别。',
+    keys:['100%忠实声音','不加标点','网络用语按发音','专有名词核实','儿化音判断'],
+    color:'tag-c', tagColor:'#FAECE7', tagText:'#712B13'
+  },
+  {
+    cat:'语音',
+    q:'TTS 拼音标注中，轻声和变调是怎么处理的？',
+    a:'轻声统一标声调 5，主要有八种情况，比如重叠词的第二个字、句尾语气词、助词的地得着了这些。变调最常见的是三三变调，两个三声相连，前面那个改成声调 6 来标注。还有"一"和"不"，根据后面的字是几声来决定读几声，在词语中间的话就读轻声。',
+    keys:['轻声→声调5','八种情况','三三变调→声调6','一不变调规则'],
+    color:'tag-g', tagColor:'#EAF3DE', tagText:'#27500A'
+  },
+  {
+    cat:'标注',
+    q:'VLM 图片理解标注你们的质量控制是怎么做的？',
+    a:'我们主要从两个维度来控制质量：一是数据有效性，要判断这张图和问题本身有没有标注价值，比如图片质量太差、或者超出模型能力边界的就要排除；二是答案正确性，要检查回答有没有对图片信息描述错误、有没有内容质量问题、格式是否符合规范。如果发现错误要及时修改，最终保证产出高质量回答用于模型训练。',
+    keys:['数据有效性','答案正确性','改写错误回答','SFT反哺训练'],
+    color:'tag-b', tagColor:'#E6F1FB', tagText:'#0C447C'
+  },
+  {
+    cat:'技术',
+    q:'动作解码器的三种技术路线你了解吗？',
+    a:'了解一些。三种路线分别是：回归 token、扩散模型和流匹配。回归 token 的代表是 RT-2，优点是统一理解，但操作比较粗；扩散模型代表是 Diffusion Policy，优点是精细操作；流匹配代表是 pi0，优点是高频控制。现在行业趋势是做混合架构 HybridVLA，把这三种融合起来，再接 LLM 做上层规划，这样理解和执行都更强。',
+    keys:['回归token RT-2','扩散模型 Diffusion Policy','流匹配 pi0','HybridVLA混合架构'],
+    color:'tag-p', tagColor:'#EEEDFE', tagText:'#3C3489'
+  }
+];
+
+let mode = 'study';
+let done = new Set();
+let revealed = new Set();
+let currentCat = 'all';
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('mode-study').classList.toggle('active', m==='study');
+  document.getElementById('mode-quiz').classList.toggle('active', m==='quiz');
+  revealed.clear();
+  render();
+}
+
+function filterCat(cat, btn) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function render() {
+  const list = document.getElementById('card-list');
+  const filtered = currentCat === 'all' ? qs : qs.filter(q => q.cat === currentCat);
+  list.innerHTML = filtered.map((q, i) => {
+    const idx = qs.indexOf(q);
+    const isDone = done.has(idx);
+    const isOpen = revealed.has(idx);
+    const showAnswer = mode === 'study' || isOpen;
+    return `
+    <div class="q-card${isOpen ? ' open' : ''}${isDone ? ' revealed' : ''}" id="card-${idx}">
+      <div class="q-head" onclick="toggleCard(${idx})">
+        <div class="q-num${isDone ? ' done' : ''}">${isDone ? '✓' : (i + 1)}</div>
+        <div class="q-text">${q.q}</div>
+        <span class="q-tag" style="background:${q.tagColor};color:${q.tagText};">${q.cat}</span>
+        <div class="q-arrow">▾</div>
+      </div>
+      <div class="q-body">
+        ${mode === 'quiz' && !isOpen ? `<button class="think-btn" onclick="revealAnswer(event,${idx})">▶ 查看参考答案</button>` : ''}
+        <div class="answer-box${mode === 'quiz' && !isOpen ? ' hidden' : ''}" id="ans-${idx}">
+          ${q.a}
+          <div class="key-points">${q.keys.map(k => `<span class="kp ${q.color}">${k}</span>`).join('')}</div>
+        </div>
+        <button class="done-btn${isDone ? ' checked' : ''}" onclick="toggleDone(event,${idx})">
+          ${isDone ? '✓ 已掌握' : '○ 标记为已掌握'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+  updateProgress();
+}
+
+function toggleCard(idx) {
+  const card = document.getElementById('card-' + idx);
+  const isOpen = card.classList.contains('open');
+  document.querySelectorAll('.q-card').forEach(c => c.classList.remove('open'));
+  if (!isOpen) { card.classList.add('open'); revealed.add(idx); }
+  else revealed.delete(idx);
+}
+
+function revealAnswer(e, idx) {
+  e.stopPropagation();
+  revealed.add(idx);
+  document.getElementById('ans-' + idx).classList.remove('hidden');
+  e.target.style.display = 'none';
+}
+
+function toggleDone(e, idx) {
+  e.stopPropagation();
+  if (done.has(idx)) done.delete(idx);
+  else done.add(idx);
+  render();
+  const card = document.getElementById('card-' + idx);
+  if (card) { card.classList.add('open'); revealed.add(idx); }
+  updateCelebrate();
+}
+
+function updateProgress() {
+  const total = qs.length;
+  const n = done.size;
+  document.getElementById('prog').style.width = (n / total * 100) + '%';
+  document.getElementById('prog-text').textContent = n + ' / ' + total + ' 已掌握';
+  document.getElementById('stat-done').textContent = n;
+}
+
+function updateCelebrate() {
+  const cel = document.getElementById('celebrate');
+  cel.style.display = done.size === qs.length ? 'block' : 'none';
+}
+
+function resetAll() {
+  done.clear(); revealed.clear();
+  document.getElementById('celebrate').style.display = 'none';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
